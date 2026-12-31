@@ -525,16 +525,18 @@ public class Sidebar<R> {
      * Remove all viewers currently receiving this sidebar.
      */
     public void removeViewers() {
-        synchronized (viewers) {
-            for (Iterator<UUID> iterator = viewers.iterator(); iterator.hasNext(); ) {
-                UUID uuid = iterator.next();
-                Player player = Bukkit.getPlayer(uuid);
+        synchronized (lines) {
+            synchronized (viewers) {
+                for (Iterator<UUID> iterator = viewers.iterator(); iterator.hasNext(); ) {
+                    UUID uuid = iterator.next();
+                    Player player = Bukkit.getPlayer(uuid);
 
-                if (player != null) {
-                    removeViewer0(player);
+                    if (player != null) {
+                        removeViewer0(player);
+                    }
+
+                    iterator.remove();
                 }
-
-                iterator.remove();
             }
         }
     }
@@ -572,10 +574,16 @@ public class Sidebar<R> {
 
     @SneakyThrows
     public void addViewer(@NonNull Player player) {
-        if (!viewers.contains(player.getUniqueId())) {
-            objective.create(player);
+        // The check and the registration have to be atomic: creating the same
+        // objective twice makes the client disconnect.
+        synchronized (lines) {
+            synchronized (viewers) {
+                if (viewers.contains(player.getUniqueId())) {
+                    return;
+                }
 
-            synchronized (lines) {
+                objective.create(player);
+
                 if (hasUnscoredLines()) {
                     updateAllLines();
                 }
@@ -589,11 +597,11 @@ public class Sidebar<R> {
                 }
 
                 warnOnOverflow(player, visible);
+
+                objective.display(player);
+
+                viewers.add(player.getUniqueId());
             }
-
-            objective.display(player);
-
-            viewers.add(player.getUniqueId());
         }
     }
 
@@ -613,9 +621,11 @@ public class Sidebar<R> {
      * @param player target player
      */
     public void removeViewer(@NonNull Player player) {
-        synchronized (viewers) {
-            if (viewers.remove(player.getUniqueId())) {
-                removeViewer0(player);
+        synchronized (lines) {
+            synchronized (viewers) {
+                if (viewers.remove(player.getUniqueId())) {
+                    removeViewer0(player);
+                }
             }
         }
     }
@@ -646,21 +656,23 @@ public class Sidebar<R> {
     }
 
     private void broadcast(@NonNull ThrowingConsumer<Player, Throwable> consumer) {
-        synchronized (viewers) {
-            viewers.removeIf(uuid -> Bukkit.getPlayer(uuid) == null);
+        synchronized (lines) {
+            synchronized (viewers) {
+                viewers.removeIf(uuid -> Bukkit.getPlayer(uuid) == null);
 
-            for (UUID id : viewers) {
-                // double check
-                Player player = Bukkit.getPlayer(id);
-                if (player == null) {
-                    continue;
-                }
+                for (UUID id : viewers) {
+                    // double check
+                    Player player = Bukkit.getPlayer(id);
+                    if (player == null) {
+                        continue;
+                    }
 
-                try {
-                    consumer.accept(player);
-                } catch (Throwable e) {
-                    plugin.getLogger().log(Level.SEVERE,
-                            "An error occurred while updating sidebar for player: " + player.getName(), e);
+                    try {
+                        consumer.accept(player);
+                    } catch (Throwable e) {
+                        plugin.getLogger().log(Level.SEVERE,
+                                "An error occurred while updating sidebar for player: " + player.getName(), e);
+                    }
                 }
             }
         }

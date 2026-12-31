@@ -51,6 +51,7 @@ allprojects {
         compileOnly("io.papermc.paper:paper-api:${paperVersion}")
         // on the test runtime classpath too, so tests can mock Bukkit types
         testImplementation("io.papermc.paper:paper-api:${paperVersion}")
+        testRuntimeOnly("io.netty:netty-buffer:4.2.22.Final")
 
         implementation("com.viaversion:nbt:${viaNBTVersion}")
         implementation("com.tcoded:FoliaLib:${foliaLibVersion}")
