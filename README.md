@@ -228,10 +228,27 @@ Animations also can be used in updatable lines:
 
 ```java
 TextIterator animation = TextIterators.textFadeHypixel("Hello World!");
-SidebarLine<?> line = sidebar.addUpdatableLine(sidebar.asLineUpdater(animation));
+SidebarLine<?> line = sidebar.addUpdatableLine(sidebar.toLineUpdater(animation));
 
 line.updatePeriodically(0, 1, sidebar);
 ```
+
+`TextIterator` works with legacy text. To animate components directly (hex colors, gradients,
+fonts...), use `ComponentIterator`, which is accepted everywhere `TextIterator` is:
+
+```java
+// from a list of frames, delay is in ticks
+ComponentIterator<Component> title = ComponentIterators.ofFrames(List.of(
+        ComponentFrame.of(Component.text("SIDEBAR", TextColor.color(0xff4dff)), 10),
+        ComponentFrame.of(Component.text("SIDEBAR", TextColor.color(0x66ffff)), 10)));
+
+Sidebar<Component> sidebar = ProtocolSidebar.newAdventureSidebar(title, this);
+
+// or from your own TextIterator which returns MiniMessage strings
+sidebar.setTitle(ComponentIterators.map(gradientAnimation, MiniMessage.miniMessage()::deserialize));
+```
+
+For full control, extend `ComponentIterator` and return a component from `next()`.
 
 ## Sidebar Pager
 

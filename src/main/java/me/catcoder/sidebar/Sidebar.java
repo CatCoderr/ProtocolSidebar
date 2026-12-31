@@ -10,6 +10,8 @@ import lombok.NonNull;
 import lombok.SneakyThrows;
 import lombok.experimental.FieldDefaults;
 import me.catcoder.sidebar.protocol.ScoreboardPackets;
+import me.catcoder.sidebar.text.ComponentIterator;
+import me.catcoder.sidebar.text.ComponentIterators;
 import me.catcoder.sidebar.text.TextIterator;
 import me.catcoder.sidebar.text.TextProvider;
 import me.catcoder.sidebar.util.RandomString;
@@ -47,7 +49,6 @@ public class Sidebar<R> {
     @Getter
     private final ScoreboardObjective<R> objective;
 
-    private TextIterator titleText;
     private WrappedTask titleUpdater;
 
     final Set<WrappedTask> tasks = new HashSet<>();
@@ -79,13 +80,23 @@ public class Sidebar<R> {
      * @param plugin        plugin instance
      */
     Sidebar(@NonNull TextIterator titleIterator, @NonNull Plugin plugin, @NonNull TextProvider<R> textProvider) {
+        this(ComponentIterators.map(titleIterator, textProvider::fromLegacyMessage), plugin, textProvider);
+    }
+
+    /**
+     * Construct a new sidebar instance.
+     *
+     * @param titleIterator a title component iterator of sidebar
+     * @param plugin        plugin instance
+     */
+    Sidebar(@NonNull ComponentIterator<R> titleIterator, @NonNull Plugin plugin, @NonNull TextProvider<R> textProvider) {
         this.plugin = plugin;
         this.foliaLib = new FoliaLib(plugin);
         this.textProvider = textProvider;
 
         this.objective = new ScoreboardObjective<>(
                 OBJECTIVE_PREFIX + RandomString.generate(3),
-                textProvider.fromLegacyMessage(titleIterator.next()),
+                titleIterator.next(),
                 textProvider);
 
         setTitleIter(titleIterator);
@@ -99,6 +110,16 @@ public class Sidebar<R> {
      */
     public ThrowingFunction<Player, R, Throwable> toLineUpdater(@NonNull TextIterator iterator) {
         return player -> textProvider.fromLegacyMessage(iterator.next());
+    }
+
+    /**
+     * Converts ComponentIterator to line updater.
+     *
+     * @param iterator - iterator
+     * @return line updater
+     */
+    public ThrowingFunction<Player, R, Throwable> toLineUpdater(@NonNull ComponentIterator<R> iterator) {
+        return player -> iterator.next();
     }
 
     /**
@@ -119,6 +140,15 @@ public class Sidebar<R> {
      * @param iterator - title iterator
      */
     public void setTitle(@NonNull TextIterator iterator) {
+        setTitleIter(ComponentIterators.map(iterator, textProvider::fromLegacyMessage));
+    }
+
+    /**
+     * Update the title of the sidebar with an animation made of components.
+     *
+     * @param iterator - title component iterator
+     */
+    public void setTitle(@NonNull ComponentIterator<R> iterator) {
         setTitleIter(iterator);
     }
 
@@ -170,18 +200,13 @@ public class Sidebar<R> {
             titleUpdater.cancel();
             titleUpdater = null;
         }
-
-        this.titleText = null;
     }
 
-    private void setTitleIter(@NonNull TextIterator iterator) {
+    private void setTitleIter(@NonNull ComponentIterator<R> iterator) {
         cancelTitleUpdater();
 
-        this.titleText = iterator;
         this.titleUpdater = foliaLib.getScheduler().runTimerAsync(() -> {
-            String next = titleText.next();
-
-            objective.setDisplayName(textProvider.fromLegacyMessage(next));
+            objective.setDisplayName(iterator.next());
             broadcast(objective::updateValue);
         }, 0, 1);
     }

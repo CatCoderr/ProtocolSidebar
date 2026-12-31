@@ -2,6 +2,7 @@ package me.catcoder.sidebar;
 
 import lombok.NonNull;
 import lombok.experimental.UtilityClass;
+import me.catcoder.sidebar.text.ComponentIterator;
 import me.catcoder.sidebar.text.TextIterator;
 import me.catcoder.sidebar.text.TextProvider;
 import me.catcoder.sidebar.text.provider.AdventureTextProvider;
@@ -46,6 +47,17 @@ public class ProtocolSidebar {
      */
     public <R> Sidebar<R> newSidebar(
             @NonNull TextIterator title,
+            @NonNull Plugin plugin,
+            @NonNull TextProvider<R> textProvider
+    ) {
+        return new Sidebar<>(title, plugin, textProvider);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public <R> Sidebar<R> newSidebar(
+            @NonNull ComponentIterator<R> title,
             @NonNull Plugin plugin,
             @NonNull TextProvider<R> textProvider
     ) {
@@ -155,6 +167,16 @@ public class ProtocolSidebar {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public Sidebar<Component> newAdventureSidebar(
+            @NonNull ComponentIterator<Component> title,
+            @NonNull Plugin plugin
+    ) {
+        return newSidebar(title, plugin, new AdventureTextProvider());
+    }
+
+    /**
      * Creates new sidebar with BungeeCord Chat API text provider.
      * Use this method if you're running on Spigot.
      *
@@ -174,6 +196,16 @@ public class ProtocolSidebar {
      */
     public Sidebar<BaseComponent[]> newBungeeChatSidebar(
             @NonNull TextIterator title,
+            @NonNull Plugin plugin
+    ) {
+        return newSidebar(title, plugin, new BungeeCordChatTextProvider());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Sidebar<BaseComponent[]> newBungeeChatSidebar(
+            @NonNull ComponentIterator<BaseComponent[]> title,
             @NonNull Plugin plugin
     ) {
         return newSidebar(title, plugin, new BungeeCordChatTextProvider());
