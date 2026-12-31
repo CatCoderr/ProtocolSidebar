@@ -88,6 +88,9 @@ public final class MinecraftProtocolVersion {
 
         map.put(new MinecraftVersion(26, 3, 0), ProtocolConstants.MINECRAFT_26_3);
 
+        map.put(new MinecraftVersion(26, 4, 0), ProtocolConstants.MINECRAFT_26_4);
+        map.put(new MinecraftVersion(26, 4, 1), ProtocolConstants.MINECRAFT_26_4_1);
+
         return map;
     }
 

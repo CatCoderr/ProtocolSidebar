@@ -72,8 +72,11 @@ public class ProtocolConstants {
 
     public static final int MINECRAFT_26_3 = 777;
 
+    public static final int MINECRAFT_26_4 = 778;
+    public static final int MINECRAFT_26_4_1 = 779;
+
     public static final int MINIMUM_SUPPORTED_VERSION = MINECRAFT_1_8;
-    public static final int MAXIMUM_SUPPORTED_VERSION = MINECRAFT_26_3;
+    public static final int MAXIMUM_SUPPORTED_VERSION = MINECRAFT_26_4_1;
 
     @Getter
     @RequiredArgsConstructor
